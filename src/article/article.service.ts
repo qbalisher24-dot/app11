@@ -1,70 +1,43 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateArticleDto } from './dto/create-article.dto.js';
 import { UpdateArticleDto } from './dto/update-article.dto.js';
+import { InjectRepository } from '@nestjs/typeorm';
 import { Article } from './entities/article.entity.js';
-import { UserRole } from '../shared/enums/user.enum.js';
-import type { IPayload } from '../shared/interfaces/request.interface.js';
+import { Repository } from 'typeorm';
 
 @Injectable()
 export class ArticleService {
-  constructor(@InjectRepository(Article) private articleRepo: Repository<Article>) {}
+  constructor(
+    @InjectRepository(Article) private articleRepo: Repository<Article>,
+  ) {}
 
-  async create(createArticleDto: CreateArticleDto, userId: number) {
-    const { title, content } = createArticleDto
-
-    const article = this.articleRepo.create({
-      title,
-      content,
-      author: { id: userId }
-    })
-
-    await this.articleRepo.save(article)
-
-    return {
-      message: "Maqola qo'shildi",
-      article
-    }
+  async create(createArticleDto: CreateArticleDto) {
+    const article = this.articleRepo.create({ ...createArticleDto });
+    return await this.articleRepo.save(article);
   }
 
   async findAll() {
-    return await this.articleRepo.find({
-      relations: { author: true },
-      select: { author: { id: true, username: true } },
-      order: { id: "DESC" }
-    })
+    return await this.articleRepo.find();
   }
 
   async findOne(id: number) {
-    const article = await this.articleRepo.findOne({
-      where: { id },
-      relations: { author: true },
-      select: { author: { id: true, username: true } }
-    })
+    const article = await this.articleRepo.findOne({ where: { id } });
 
-    if(!article) throw new NotFoundException("Maqola topilmadi")
-
-    return article
+    if (!article) throw new NotFoundException('Article topilmadi');
+    return article;
   }
 
-  async update(id: number, updateArticleDto: UpdateArticleDto, user: IPayload) {
-    const article = await this.findOne(id)
+  async update(id: number, updateArticleDto: UpdateArticleDto) {
+    const article = await this.articleRepo.findOne({ where: { id } });
 
-    if(article.author.id !== user.id && user.role === UserRole.USER) throw new ForbiddenException("Sizda ruxsat yo'q")
-
-    await this.articleRepo.update(id, updateArticleDto)
-
-    return { message: "Maqola yangilandi" }
+    if (!article) throw new NotFoundException('Article topilmadi');
+    return await this.articleRepo.update(article.id, updateArticleDto);
   }
 
-  async remove(id: number, user: IPayload) {
-    const article = await this.findOne(id)
+  async remove(id: number) {
+    const article = await this.articleRepo.findOne({ where: { id } });
 
-    if(article.author.id !== user.id && user.role === UserRole.USER) throw new ForbiddenException("Sizda ruxsat yo'q")
-
-    await this.articleRepo.delete(id)
-
-    return { message: "Maqola o'chirildi" }
+    if (!article) throw new NotFoundException('Article topilmadi');
+    return await this.articleRepo.delete(article.id);
   }
 }

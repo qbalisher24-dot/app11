@@ -1,7 +1,6 @@
-import { Column, Entity, OneToMany } from "typeorm";
+import { Column, Entity } from "typeorm";
 import { UserRole } from "../../shared/enums/user.enum.js";
 import { BaseEntity } from "../../database/entity/base.entity.js";
-import { Article } from "../../article/entities/article.entity.js";
 
 @Entity({name: "auth"})
 export class Auth extends BaseEntity {
@@ -23,6 +22,6 @@ export class Auth extends BaseEntity {
   @Column({nullable: true, type: "bigint"})
   otpTime?: number;
 
-  @OneToMany(() => Article, (article) => article.author)
-  articles!: Article[];
+  @Column({default: false})
+  isVerified!: boolean;
 }

@@ -1,11 +1,15 @@
-import { IsString, MinLength } from "class-validator";
+import { ApiProperty } from "@nestjs/swagger";
+import { IsString } from "class-validator";
 
 export class CreateArticleDto {
   @IsString()
-  @MinLength(3)
-  title: string;
+  @ApiProperty({ default: "Dasturlash bo'yicha" })
+  title!: string;
 
   @IsString()
-  @MinLength(10)
-  content: string;
+  @ApiProperty({ default: "Biror mavzu" })
+  content!: string;
+
+  // @IsString()
+  // backgroundImage!: string;
 }

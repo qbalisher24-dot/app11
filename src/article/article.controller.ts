@@ -1,18 +1,39 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Req, ParseIntPipe } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  UseGuards,
+} from '@nestjs/common';
 import { ArticleService } from './article.service.js';
 import { CreateArticleDto } from './dto/create-article.dto.js';
 import { UpdateArticleDto } from './dto/update-article.dto.js';
-import { AuthGuard } from '../common/guards/auth.guard.js';
-import type { AuthRequest } from '../shared/interfaces/request.interface.js';
+import {
+  ApiBearerAuth,
+  ApiInternalServerErrorResponse,
+  ApiNotFoundResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { RolesGuard } from '../common/guard/roles.guard.js';
+import { UserRole } from '../shared/enums/user.enum.js';
+import { Roles } from '../common/decorators/role.decorator.js';
+import { AuthGuards } from '../common/guard/auth.guard.js';
 
+@ApiTags('Article')
 @Controller('article')
+@ApiInternalServerErrorResponse({ description: 'Internal server error' })
 export class ArticleController {
   constructor(private readonly articleService: ArticleService) {}
 
-  @UseGuards(AuthGuard)
   @Post()
-  create(@Body() createArticleDto: CreateArticleDto, @Req() req: AuthRequest) {
-    return this.articleService.create(createArticleDto, req.user.id);
+  @ApiBearerAuth('JWT-auth')
+  @UseGuards(AuthGuards, RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.SUPERADMIN)
+  create(@Body() createArticleDto: CreateArticleDto) {
+    return this.articleService.create(createArticleDto);
   }
 
   @Get()
@@ -21,19 +42,26 @@ export class ArticleController {
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
-    return this.articleService.findOne(id);
+  @ApiNotFoundResponse({ description: 'Article topilmadi' })
+  findOne(@Param('id') id: string) {
+    return this.articleService.findOne(+id);
   }
 
-  @UseGuards(AuthGuard)
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() updateArticleDto: UpdateArticleDto, @Req() req: AuthRequest) {
-    return this.articleService.update(id, updateArticleDto, req.user);
+  @ApiBearerAuth('JWT-auth')
+  @UseGuards(AuthGuards, RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.SUPERADMIN)
+  @ApiNotFoundResponse({ description: 'Article topilmadi' })
+  update(@Param('id') id: string, @Body() updateArticleDto: UpdateArticleDto) {
+    return this.articleService.update(+id, updateArticleDto);
   }
 
-  @UseGuards(AuthGuard)
   @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number, @Req() req: AuthRequest) {
-    return this.articleService.remove(id, req.user);
+  @ApiBearerAuth('JWT-auth')
+  @UseGuards(AuthGuards, RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.SUPERADMIN)
+  @ApiNotFoundResponse({ description: 'Article topilmadi' })
+  remove(@Param('id') id: string) {
+    return this.articleService.remove(+id);
   }
 }
